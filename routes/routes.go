@@ -14,12 +14,40 @@ import (
 func GetUsers(c *gin.Context) {
 	var users []models.Usuario
 	db.DB.Find(&users)
+
+	if len(users) == 0 {
+		c.JSON(http.StatusOK, gin.H{
+			"message": "no se encontraron usuarios",
+		})
+		return
+	}
+
+	if err := db.DB.Preload("Tasks").Find(&users).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
 	c.JSON(http.StatusOK, users)
+
 	db.DB.Preload("Tasks").Find(&users)
 }
 
 func GetTasks(c *gin.Context) {
 	var tasks []models.Task
+
+	if len(tasks) == 0 {
+		c.JSON(200, gin.H{
+			"message": "no se encontraron tareas",
+		})
+		if err := db.DB.Find(&tasks).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": err.Error(),
+			})
+		}
+		return
+	}
 	db.DB.Find(&tasks)
 	c.JSON(http.StatusOK, tasks)
 }
@@ -27,7 +55,18 @@ func GetTasks(c *gin.Context) {
 // peticiones POST
 
 func CreateUser(c *gin.Context) {
-	var createUser models.Usuario           // crea una variable de tipo usuario q guarda el nuevo usuario a crear
+	var createUser models.Usuario
+
+	if err := c.BindJSON(&createUser); err != nil {
+
+		fmt.Println(err)
+		c.JSON(400, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	fmt.Printf("%+v\n", createUser)         // imprime el nuevo usuario en la consola para verificar que se ha creado correctamente
 	c.BindJSON(&createUser)                 // lee lo q el cliente envia en el body de la peticion y lo gusrda en la bariable createuser
 	db.DB.Create(&createUser)               // guarda el nuevo usuario en la base de datos
 	c.JSON(http.StatusCreated, &createUser) // ddevuelver el usuario creado al cliente con un status code 201
@@ -62,6 +101,13 @@ func CreateTask(c *gin.Context) {
 func DeleteUsers(c *gin.Context) {
 	var user models.Usuario
 
+	if err := db.DB.First(&user, c.Param("id")).Error; err != nil {
+		c.JSON(500, gin.H{
+			"message": "error al eliminar el usuario",
+		})
+		return
+	}
+
 	id := c.Param("id")     // obtiene el id del usuario a eliminar de la url
 	db.DB.Delete(&user, id) // elimina el usuario de la base de datos usando el id obtenido
 
@@ -73,8 +119,12 @@ func DeleteUsers(c *gin.Context) {
 func DeleteTasks(c *gin.Context) {
 	var DeleteTask models.Task
 
-	id := c.Param("id")
-	db.DB.Delete(&DeleteTask, id)
+	if err := db.DB.Delete(&DeleteTask, c.Param("id")); err != nil {
+		c.JSON(500, gin.H{
+			"message": "error al eliminar la tarea",
+		})
+		return
+	}
 
 	c.JSON(200, gin.H{
 		"message": "tarea eliminada con exito",
@@ -86,6 +136,13 @@ func DeleteTasks(c *gin.Context) {
 func PutUsers(c *gin.Context) {
 
 	var putUser models.Usuario
+
+	if err := c.BindJSON(&putUser); err != nil {
+		c.JSON(400, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
 
 	id := c.Param("id")
 	db.DB.First(&putUser, id)
@@ -102,6 +159,13 @@ func PutTasks(c *gin.Context) {
 
 	id := c.Param("id")
 	db.DB.First(&putTask, id)
+
+	if err := c.BindJSON(&putTask); err != nil {
+		c.JSON(400, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
 
 	c.BindJSON(&putTask)
 
@@ -123,6 +187,13 @@ func PatchTasks(c *gin.Context) {
 
 func PatchUsers(c *gin.Context) {
 	var putUser models.Usuario
+
+	if err := c.BindJSON(&putUser); err != nil {
+		c.JSON(400, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
 
 	id := c.Param("id")
 	db.DB.First(&putUser, id)

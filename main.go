@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"curl/db"
+	"curl/middleware"
 	"curl/models"
 	"curl/routes"
 )
@@ -32,27 +33,31 @@ func main() {
 	})
 
 	// rutas GET
-	r.GET("/curl/users", routes.GetUsers)
+	r.GET("/users", middleware.MiddlewareUsers(), routes.GetUsers)
 
-	r.GET("/curl/tasks", routes.GetTasks)
+	r.GET("/tasks", middleware.MiddlewareTasks(), routes.GetTasks)
 
 	// rutas POST
 
-	r.POST("/curl/create/user", routes.CreateUser)
+	r.POST("/create/users", routes.CreateUser)
 
-	r.POST("/curl/create/task", routes.CreateTask)
+	r.POST("/create/tasks", routes.CreateTask)
 
 	// rutas DELETE
 
-	r.DELETE("/curl/delete/users/:id", routes.DeleteUsers)
+	r.DELETE("/delete/users/:id", routes.DeleteUsers)
 
-	r.DELETE("/curl/delete/tasks/:id", routes.DeleteTasks)
+	r.DELETE("/delete/tasks/:id", routes.DeleteTasks)
 
 	// rutas PUT y PATCH
 
-	r.PUT("/curl/put/users/:id", routes.PutUsers)
+	r.PUT("/put/users/:id", routes.PutUsers)
 
-	r.PATCH("/curl/put/tasks/:id", routes.PatchTasks)
+	r.PUT("/put/tasks/:id", routes.PutTasks)
+
+	r.PATCH("/patch/tasks/:id", routes.PatchTasks)
+
+	r.PATCH("/patch/users/:id", routes.PatchUsers)
 
 	r.Run(":8080")
 }

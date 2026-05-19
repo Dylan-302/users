@@ -2,6 +2,7 @@
 
 API REST desarrollada en Go para gestionar usuarios y tareas.  
 Cada usuario puede tener múltiples tareas asociadas mediante su ID.
+La api cuneta con un control de errores y middlewares.
 
 La API permite:
 
